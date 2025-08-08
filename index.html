@@ -1,0 +1,653 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8" />
+<meta name="viewport" content="width=device-width,initial-scale=1" />
+<title>Spruces — Join the Crew</title>
+
+<!-- Three.js CDN -->
+<script src="https://unpkg.com/three@0.156.0/build/three.min.js"></script>
+
+<style>
+  :root{
+    --dark:#152d2a;         /* deep green (background) */
+    --muted:#e8efe9;        /* pale text */
+    --lime:#cfe86b;         /* lime accent */
+    --accent:#9ed36f;       /* secondary accent */
+    --glass: rgba(255,255,255,0.06);
+    --glass-2: rgba(255,255,255,0.04);
+    --card-radius:18px;
+    font-family: Inter, ui-sans-serif, system-ui, "Segoe UI", Roboto, "Helvetica Neue", Arial;
+  }
+
+  *{box-sizing:border-box}
+  html,body{height:100%;margin:0;background:linear-gradient(180deg,var(--dark),#0f2624);color:var(--muted);-webkit-font-smoothing:antialiased}
+  .app{
+    display:grid;
+    grid-template-columns: 520px 1fr;
+    gap:36px;
+    height:100vh;
+    padding:40px;
+    align-items:center;
+  }
+
+  /* Left column - form */
+  .panel{
+    background:linear-gradient(180deg, rgba(255,255,255,0.02), rgba(255,255,255,0.01));
+    border-radius:var(--card-radius);
+    padding:28px;
+    box-shadow: 0 10px 30px rgba(0,0,0,0.5);
+    backdrop-filter: blur(6px);
+    border: 1px solid rgba(255,255,255,0.03);
+    min-height:520px;
+  }
+
+  .brand{
+    display:flex;gap:12px;align-items:center;margin-bottom:10px;
+  }
+  .logo{
+    width:56px;height:56px;border-radius:12px;background:linear-gradient(135deg,var(--lime),var(--accent));display:flex;align-items:center;justify-content:center;font-weight:800;color:#033; font-size:20px;box-shadow: 0 6px 18px rgba(0,0,0,0.5);
+  }
+  .title{
+    font-size:20px;font-weight:700;margin:0;color:var(--muted)
+  }
+  .subtitle{font-size:12px;color:rgba(255,255,255,0.6); margin-top:-2px}
+
+  /* Stepper */
+  .progress{
+    margin-top:18px;margin-bottom:18px;height:14px;background:var(--glass);border-radius:999px;overflow:hidden;
+  }
+  .progress > i{display:block;height:100%;width:0;background:linear-gradient(90deg,var(--lime),var(--accent));transition:width .6s cubic-bezier(.2,.9,.3,1)}
+
+  /* Card for question */
+  .card{
+    margin-top:8px;background:var(--glass-2);padding:22px;border-radius:14px;border:1px solid rgba(255,255,255,0.03);
+    transform-origin:center;
+    transition: transform .5s cubic-bezier(.2,.9,.3,1), opacity .5s;
+  }
+  .question{
+    display:flex;align-items:center;gap:12px;
+  }
+  .question h2{margin:0;font-size:18px}
+  .hint{font-size:12px;color:rgba(255,255,255,0.55);margin-top:8px}
+
+  .controls{margin-top:18px;display:flex;gap:12px;flex-wrap:wrap;align-items:center}
+
+  input[type="text"], input[type="tel"], input[type="file"], textarea{
+    width:100%;padding:12px;border-radius:10px;border:none;background:rgba(255,255,255,0.03);color:var(--muted);outline:none;font-size:14px;
+  }
+
+  /* fancy buttons */
+  .btn{
+    display:inline-flex;align-items:center;gap:10px;padding:10px 16px;border-radius:12px;border:1px solid rgba(255,255,255,0.06);cursor:pointer;background:transparent;color:var(--muted);
+  }
+  .btn.primary{background:linear-gradient(90deg,var(--lime),var(--accent));color:#04221b;border:none;font-weight:700;box-shadow: 0 8px 28px rgba(17, 138, 80, 0.12)}
+  .btn.ghost{border:1px dashed rgba(255,255,255,0.04)}
+
+  .small{font-size:13px;padding:8px 12px}
+
+  /* Experience slider */
+  .slider{
+    -webkit-appearance:none;height:12px;border-radius:999px;background:rgba(255,255,255,0.03);outline:none;width:100%;
+  }
+  .slider::-webkit-slider-thumb{-webkit-appearance:none;width:24px;height:24px;border-radius:50%;background:linear-gradient(90deg,var(--lime),#fff);box-shadow:0 3px 12px rgba(0,0,0,0.5)}
+
+  /* chips for referrals */
+  .chips{display:flex;gap:8px;flex-wrap:wrap;margin-top:12px}
+  .chip{padding:8px 12px;border-radius:999px;background:rgba(255,255,255,0.03);border:1px solid rgba(255,255,255,0.03);cursor:pointer}
+  .chip .x{margin-left:8px;opacity:.6}
+
+  /* availability grid */
+  .availability{display:grid;grid-template-columns:repeat(7,1fr);gap:8px;margin-top:12px}
+  .day{background:rgba(255,255,255,0.02);padding:8px;border-radius:8px;text-align:center;font-size:12px;cursor:pointer;border:1px solid rgba(255,255,255,0.02)}
+  .day.on{background:linear-gradient(90deg,var(--lime),var(--accent));color:#05211a;font-weight:700;border:none;box-shadow:0 6px 16px rgba(0,0,0,0.35)}
+
+  .muted{color:rgba(255,255,255,0.55);font-size:13px}
+  .foot{display:flex;justify-content:space-between;align-items:center;margin-top:18px}
+
+  /* Right column - 3D and fun microcontent */
+  .stage{
+    height:80vh;border-radius:18px;padding:18px;background:linear-gradient(180deg, rgba(255,255,255,0.015), rgba(255,255,255,0.01));border:1px solid rgba(255,255,255,0.03);display:flex;flex-direction:column;align-items:center;justify-content:center;position:relative;overflow:hidden;
+  }
+  #three-canvas{width:100%;height:100%;display:block}
+  .floating-ui{
+    position:absolute;left:28px;top:28px;background:rgba(0,0,0,0.25);padding:10px;border-radius:12px;border:1px solid rgba(255,255,255,0.03);backdrop-filter: blur(6px);
+  }
+  .spark{
+    position:absolute;right:28px;bottom:28px;background:linear-gradient(90deg,var(--lime),var(--accent));color:#04221b;padding:12px;border-radius:999px;font-weight:700;box-shadow:0 20px 40px rgba(0,0,0,0.38)
+  }
+
+  /* final success */
+  .celebrate{
+    display:none;padding:24px;border-radius:14px;background:linear-gradient(90deg, rgba(255,255,255,0.03), rgba(255,255,255,0.02));text-align:center
+  }
+
+  /* responsive */
+  @media (max-width:980px){
+    .app{grid-template-columns:1fr; padding:18px}
+    .stage{height:48vh;margin-top:18px}
+  }
+</style>
+</head>
+<body>
+
+<div class="app" aria-live="polite">
+  <!-- LEFT: Form -->
+  <div class="panel" id="leftPanel">
+    <div class="brand">
+      <div class="logo">SP</div>
+      <div>
+        <div class="title">Spruces — Join the Cleaning Crew</div>
+        <div class="subtitle">A quick, fun application to get you on the schedule ✨</div>
+      </div>
+    </div>
+
+    <div class="progress" aria-hidden="true"><i id="pbar" style="width:8%"></i></div>
+
+    <!-- Question card container -->
+    <div id="cardWrap">
+
+      <!-- STEP 1 -->
+      <div class="card active" data-step="1">
+        <div class="question">
+          <div style="font-size:28px">🧽</div>
+          <div>
+            <h2>What's your name, Cleaner?</h2>
+            <div class="hint">How should we call you on the app and when we pay you?</div>
+          </div>
+        </div>
+
+        <div class="controls">
+          <input id="fullName" type="text" placeholder="Full name (e.g. Maria Lopez)" autocomplete="name" />
+          <div style="display:flex;gap:8px;width:100%">
+            <button class="btn primary" onclick="nextStep()">Continue</button>
+            <button class="btn ghost small" onclick="skipStep()">I prefer not to say</button>
+          </div>
+        </div>
+      </div>
+
+      <!-- STEP 2 -->
+      <div class="card" data-step="2" style="opacity:0; transform:translateY(18px);">
+        <div class="question">
+          <div style="font-size:28px">🧭</div>
+          <div>
+            <h2>Where are you located?</h2>
+            <div class="hint">City + suburb (helps us match nearby SOCs)</div>
+          </div>
+        </div>
+
+        <div class="controls">
+          <input id="location" type="text" placeholder="e.g. Gold Coast, Burleigh Heads" />
+          <div style="display:flex;gap:8px;width:100%">
+            <button class="btn primary" onclick="nextStep()">Next</button>
+            <button class="btn small" onclick="prevStep()">Back</button>
+          </div>
+        </div>
+      </div>
+
+      <!-- STEP 3 -->
+      <div class="card" data-step="3" style="opacity:0; transform:translateY(18px);">
+        <div class="question">
+          <div style="font-size:28px">🧰</div>
+          <div>
+            <h2>Experience</h2>
+            <div class="hint">Slide to show years cleaning (we love honesty)</div>
+          </div>
+        </div>
+
+        <div class="controls">
+          <input id="exp" class="slider" type="range" min="0" max="20" value="2" oninput="document.getElementById('expVal').innerText=this.value+' yrs'"/>
+          <div style="display:flex;justify-content:space-between;align-items:center;margin-top:8px">
+            <div class="muted">Novice → Pro</div>
+            <div id="expVal" class="muted">2 yrs</div>
+          </div>
+          <div style="display:flex;gap:8px;margin-top:12px">
+            <button class="btn primary" onclick="nextStep()">Nice</button>
+            <button class="btn small" onclick="prevStep()">Back</button>
+          </div>
+        </div>
+      </div>
+
+      <!-- STEP 4 -->
+      <div class="card" data-step="4" style="opacity:0; transform:translateY(18px);">
+        <div class="question">
+          <div style="font-size:28px">🪪</div>
+          <div>
+            <h2>Work rights & certifications</h2>
+            <div class="hint">Upload right to work or certifications (image or PDF)</div>
+          </div>
+        </div>
+
+        <div class="controls">
+          <input id="permit" type="file" accept=".pdf,image/*" />
+          <div class="muted" style="margin-top:6px">We accept: Passport, visa, or permit. Files kept private.</div>
+          <div style="display:flex;gap:8px;margin-top:12px">
+            <button class="btn primary" onclick="nextStep()">Upload & Continue</button>
+            <button class="btn small" onclick="prevStep()">Back</button>
+          </div>
+        </div>
+      </div>
+
+      <!-- STEP 5 - referrals -->
+      <div class="card" data-step="5" style="opacity:0; transform:translateY(18px);">
+        <div class="question">
+          <div style="font-size:28px">🤝</div>
+          <div>
+            <h2>Referrals & past employers</h2>
+            <div class="hint">Type a name or company and press Enter (optional)</div>
+          </div>
+        </div>
+
+        <div class="controls">
+          <input id="refInput" type="text" placeholder="Ex: Ana (ABC Cleaners) — press Enter to add" onkeydown="handleRefKey(event)">
+          <div class="chips" id="chips"></div>
+          <div style="display:flex;gap:8px;margin-top:12px">
+            <button class="btn primary" onclick="nextStep()">Cool</button>
+            <button class="btn small" onclick="prevStep()">Back</button>
+          </div>
+        </div>
+      </div>
+
+      <!-- STEP 6 - availability -->
+      <div class="card" data-step="6" style="opacity:0; transform:translateY(18px);">
+        <div class="question">
+          <div style="font-size:28px">📆</div>
+          <div>
+            <h2>Availability</h2>
+            <div class="hint">Tap the days you're available (we'll ping only when jobs match)</div>
+          </div>
+        </div>
+
+        <div class="controls">
+          <div class="availability" id="avail">
+            <div class="day" data-day="Mon">Mon</div>
+            <div class="day" data-day="Tue">Tue</div>
+            <div class="day" data-day="Wed">Wed</div>
+            <div class="day" data-day="Thu">Thu</div>
+            <div class="day" data-day="Fri">Fri</div>
+            <div class="day" data-day="Sat">Sat</div>
+            <div class="day" data-day="Sun">Sun</div>
+          </div>
+
+          <div style="display:flex;gap:8px;margin-top:12px">
+            <button class="btn primary" onclick="nextStep()">Save availability</button>
+            <button class="btn small" onclick="prevStep()">Back</button>
+          </div>
+        </div>
+      </div>
+
+      <!-- STEP 7 - pay details (contact) -->
+      <div class="card" data-step="7" style="opacity:0; transform:translateY(18px);">
+        <div class="question">
+          <div style="font-size:28px">☎️</div>
+          <div>
+            <h2>Contact & payout</h2>
+            <div class="hint">Phone and your preferred payout ID (PayID, bank email)</div>
+          </div>
+        </div>
+
+        <div class="controls">
+          <input id="phone" type="tel" placeholder="+61 4xx xxx xxx" />
+          <input id="payout" type="text" placeholder="PayID or bank email (for payouts)" />
+          <div style="display:flex;gap:8px;margin-top:12px">
+            <button class="btn primary" onclick="nextStep()">Submit</button>
+            <button class="btn small" onclick="prevStep()">Back</button>
+          </div>
+        </div>
+      </div>
+
+      <!-- FINAL: confirmation -->
+      <div class="card celebrate" data-step="8" id="finalCard">
+        <h2>🎉 You're almost in — quick check</h2>
+        <p class="hint">We got your info. Tap finish to join the Spruces crew — we'll message you for onboarding.</p>
+        <div style="display:flex;gap:12px;margin-top:16px;justify-content:center">
+          <button class="btn primary" onclick="submitAll()">Finish & Join</button>
+          <button class="btn small" onclick="prevStep()">Review</button>
+        </div>
+        <div style="margin-top:12px;font-size:13px;color:rgba(255,255,255,0.55)">By joining you agree to our basic checks and an induction call. We protect your data.</div>
+      </div>
+
+    </div>
+
+    <div class="foot" style="margin-top:18px">
+      <div class="muted">Estimated time: ~90 seconds ⏱️</div>
+      <div>
+        <button class="btn small" onclick="saveDraft()">Save draft</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- RIGHT: 3D and micro-animations -->
+  <div class="stage" role="application" aria-label="interactive 3D stage">
+    <canvas id="three-canvas"></canvas>
+
+    <div class="floating-ui" id="floatingTip">
+      <div style="font-weight:700">Crew Bot · v1.2</div>
+      <div style="font-size:12px;color:rgba(255,255,255,0.6)">Tap questions and watch the robot react ✨</div>
+    </div>
+
+    <div class="spark" id="sparkValue">Welcome — make cleaning fun</div>
+  </div>
+</div>
+
+<!-- Confetti canvas (hidden until success) -->
+<canvas id="confetti" style="position:fixed;left:0;top:0;pointer-events:none;width:100vw;height:100vh;display:none"></canvas>
+
+<script>
+/* -----------------------
+  Simple step manager
+------------------------*/
+let step=1;
+const totalSteps = 7; // before final confirm
+const pbar = document.getElementById('pbar');
+
+function showStep(n){
+  const cards = document.querySelectorAll('.card');
+  cards.forEach(c=>{
+    const s = Number(c.dataset.step);
+    if(s === n) {
+      c.style.opacity = 1;
+      c.style.transform = 'translateY(0)';
+      c.style.display = 'block';
+      c.classList.add('active');
+    } else {
+      c.style.opacity = 0;
+      c.style.transform = 'translateY(18px)';
+      c.classList.remove('active');
+      // hide final celebrate card until reached
+      if(s !== 8) c.style.display = 'block';
+    }
+  });
+
+  // progress bar
+  const p = Math.round((n-1)/(totalSteps) * 100);
+  pbar.style.width = (8 + p*0.92) + '%';
+
+  // update right panel tip
+  document.getElementById('sparkValue').innerText = [
+    "Hello! Let's get you onboard.",
+    "Finding nearby SOCs... almost done",
+    "Nice — we appreciate experience!",
+    "Thanks — secure upload area",
+    "Good work — add people who vouch for you",
+    "You're flexible — good match!",
+    "Almost there — contact & payout",
+    "Ready to celebrate!"
+  ][Math.min(n-1,7)] || "Spruces";
+}
+
+function nextStep(){
+  if(step < totalSteps){
+    step++;
+    showStep(step);
+  } else {
+    // reveal final
+    document.querySelector('[data-step="8"]').style.display = 'block';
+    document.querySelector('[data-step="8"]').style.opacity = 1;
+    document.querySelector('[data-step="8"]').style.transform = 'translateY(0)';
+  }
+}
+
+function prevStep(){
+  if(step>1){ step--; showStep(step); }
+  else { /* nothing */ }
+}
+
+function skipStep(){ document.getElementById('fullName').value='Anonymous'; nextStep(); }
+
+/* Save draft mock */
+function saveDraft(){ alert('Draft saved locally (demo)'); }
+
+/* referrals chips */
+const chipsDiv = document.getElementById('chips');
+function handleRefKey(e){
+  if(e.key === 'Enter' && e.target.value.trim()){
+    addChip(e.target.value.trim());
+    e.target.value='';
+  }
+}
+function addChip(text){
+  const div=document.createElement('div');
+  div.className='chip';
+  div.innerHTML = `<span>${text}</span><span class="x" onclick="removeChip(this)">✕</span>`;
+  chipsDiv.appendChild(div);
+}
+function removeChip(el){ el.parentElement.remove(); }
+
+/* availability toggles */
+document.querySelectorAll('.day').forEach(d=>{
+  d.addEventListener('click',()=> d.classList.toggle('on'));
+});
+
+/* submit action (demo) */
+function submitAll(){
+  // gather data (demo only)
+  const data = {
+    name: document.getElementById('fullName').value || null,
+    location: document.getElementById('location').value || null,
+    experience: document.getElementById('exp').value,
+    availability: Array.from(document.querySelectorAll('.day.on')).map(x=>x.dataset.day),
+    referrals: Array.from(document.querySelectorAll('#chips .chip span:first-child')).map(x=>x.innerText),
+    phone: document.getElementById('phone').value || null,
+    payout: document.getElementById('payout').value || null,
+  };
+  console.log('application payload', data);
+
+  // play confetti and show thank you
+  showConfetti();
+  document.getElementById('finalCard').innerHTML = `
+    <h2>Welcome aboard, ${data.name || 'Cleaner'} 🎉</h2>
+    <p class="hint">Your application is received — you'll get a message from Spruces within 2 business days.</p>
+    <div style="margin-top:14px">
+      <button class="btn primary" onclick="window.location.reload()">Return to home</button>
+    </div>
+  `;
+}
+
+/* simple confetti */
+function showConfetti(){
+  const cnv = document.getElementById('confetti');
+  cnv.style.display='block';
+  cnv.width = innerWidth; cnv.height = innerHeight;
+  const ctx = cnv.getContext('2d');
+  const pieces = [];
+  for(let i=0;i<160;i++){
+    pieces.push({
+      x: Math.random()*cnv.width,
+      y: Math.random()*cnv.height - cnv.height,
+      w: 6+Math.random()*8,
+      h: 8+Math.random()*10,
+      vx: -4+Math.random()*8,
+      vy: 2+Math.random()*6,
+      r: Math.random()*360,
+      c: ['#cfe86b','#9ed36f','#ffffff','rgba(255,255,255,0.7)'][Math.floor(Math.random()*4)]
+    });
+  }
+  let t=0;
+  const raf = setInterval(()=>{
+    t++;
+    ctx.clearRect(0,0,cnv.width,cnv.height);
+    pieces.forEach(p=>{
+      p.x += p.vx;
+      p.y += p.vy;
+      p.r += p.vx;
+      ctx.save();
+      ctx.translate(p.x,p.y);
+      ctx.rotate(p.r*Math.PI/180);
+      ctx.fillStyle=p.c;
+      ctx.fillRect(-p.w/2,-p.h/2,p.w,p.h);
+      ctx.restore();
+    });
+    if(t>180){ clearInterval(raf); cnv.style.display='none'; }
+  },16);
+}
+
+/* bootstrap */
+showStep(1);
+
+/* -----------------------
+  Three.js stage - playful "Crew Bot" sphere + bubbles
+------------------------*/
+(function(){
+  const canvas = document.getElementById('three-canvas');
+  const renderer = new THREE.WebGLRenderer({canvas, alpha:true, antialias:true});
+  renderer.setPixelRatio(window.devicePixelRatio);
+  renderer.setSize(canvas.clientWidth, canvas.clientHeight, false);
+
+  const scene = new THREE.Scene();
+  const camera = new THREE.PerspectiveCamera(35, canvas.clientWidth / canvas.clientHeight, 0.1, 1000);
+  camera.position.set(0, 0, 6);
+
+  // soft lights
+  const l1 = new THREE.PointLight(0x7efc92, 0.9);
+  l1.position.set(5,5,5); scene.add(l1);
+  const l2 = new THREE.PointLight(0xaee2a6, 0.4);
+  l2.position.set(-5,-3,4); scene.add(l2);
+
+  // crew bot: layered spheres for glossy look
+  const matCore = new THREE.MeshStandardMaterial({color:0x133b34, metalness:0.6, roughness:0.25});
+  const matGlow = new THREE.MeshStandardMaterial({color:0xcfe86b, emissive:0xcfe86b, emissiveIntensity:0.2, transparent:true, opacity:0.9});
+  const geom = new THREE.SphereGeometry(1.2, 48, 48);
+  const core = new THREE.Mesh(geom, matCore);
+  scene.add(core);
+
+  const ring = new THREE.Mesh(new THREE.SphereGeometry(1.32, 48, 48), matGlow);
+  ring.scale.set(1.05,1.05,1.05); scene.add(ring);
+
+  // scrub brush (rotating torus)
+  const tor = new THREE.Mesh(new THREE.TorusGeometry(1.55, 0.1, 16, 100), new THREE.MeshStandardMaterial({color:0xeaf8d8, metalness:0.3, roughness:0.6}));
+  tor.rotation.x = Math.PI/2; tor.position.y = -0.9; scene.add(tor);
+
+  // floating bubbles
+  const bubbleGroup = new THREE.Group();
+  for(let i=0;i<80;i++){
+    const bMat = new THREE.MeshStandardMaterial({color:0xffffff, transparent:true, opacity:0.06});
+    const b = new THREE.Mesh(new THREE.SphereGeometry(0.06+Math.random()*0.18, 12, 12), bMat);
+    b.position.set((Math.random()-0.5)*6, (Math.random()-0.3)*4, (Math.random()-0.5)*3);
+    bubbleGroup.add(b);
+  }
+  scene.add(bubbleGroup);
+
+  // subtle floor reflection plane
+  const plane = new THREE.Mesh(new THREE.PlaneGeometry(18,10), new THREE.MeshBasicMaterial({color:0x07201d, transparent:true, opacity:0.03}));
+  plane.rotation.x = -Math.PI/2;
+  plane.position.y = -2.3;
+  scene.add(plane);
+
+  // interactions: rotate robot based on mouse, and react when user types or clicks
+  let mouseX = 0, mouseY = 0;
+  window.addEventListener('mousemove', e=>{
+    const r = canvas.getBoundingClientRect();
+    mouseX = (e.clientX - r.left - r.width/2)/r.width;
+    mouseY = (e.clientY - r.top - r.height/2)/r.height;
+  });
+
+  // simple pop animation when new chip added
+  const chipsObserver = new MutationObserver((m, obs)=>{
+    // pulse core
+    gsPulse(core);
+  });
+  chipsObserver.observe(document.getElementById('chips'), {childList:true});
+
+  function gsPulse(obj){
+    // lightweight pulse using Tween-like manual animation
+    const start = performance.now();
+    const dur = 420;
+    const orig = obj.scale.clone();
+    const target = orig.clone().multiplyScalar(1.14);
+    function tick(ts){
+      const t = Math.min(1, (ts - start)/dur);
+      const ease = (--t)*t*t+1;
+      obj.scale.lerpVectors(orig, target, ease);
+      if(ease < 1) requestAnimationFrame(tick);
+      else {
+        // restore
+        const s2start = performance.now();
+        function down(ts2){
+          const t2 = Math.min(1, (ts2 - s2start)/360);
+          obj.scale.lerpVectors(target, orig, t2);
+          if(t2 < 1) requestAnimationFrame(down);
+        }
+        requestAnimationFrame(down);
+      }
+    }
+    requestAnimationFrame(tick);
+  }
+
+  // resize handler
+  function resize(){
+    const w = canvas.clientWidth;
+    const h = canvas.clientHeight;
+    renderer.setSize(w,h,false);
+    camera.aspect = w/h;
+    camera.updateProjectionMatrix();
+  }
+  window.addEventListener('resize', resize);
+
+  // animate
+  let t=0;
+  function animate(){
+    requestAnimationFrame(animate);
+    t += 0.01;
+    core.rotation.y += 0.008 + Math.abs(mouseX)*0.02;
+    ring.rotation.z += 0.006;
+    tor.rotation.y += 0.02;
+    // bubble drift
+    bubbleGroup.children.forEach((b,i)=>{
+      b.position.y += Math.sin(t + i*0.12)*0.001;
+      b.position.x += Math.cos(t*0.8 + i*0.17)*0.0007;
+    });
+
+    // subtle camera spring to mouse
+    camera.position.x += (mouseX*2 - camera.position.x) * 0.04;
+    camera.position.y += ((-mouseY*1.2) - camera.position.y) * 0.04;
+    camera.lookAt(0,0,0);
+
+    renderer.render(scene,camera);
+  }
+  animate();
+
+  // small helper: when user types in certain inputs show micro-copy
+  ['fullName','location','phone'].forEach(id=>{
+    const el = document.getElementById(id);
+    if(el){
+      el.addEventListener('input', ()=> {
+        const v = el.value.trim();
+        if(v.length > 0) document.getElementById('sparkValue').innerText = `Nice — ${v.split(' ')[0]}, keep going!`;
+        else document.getElementById('sparkValue').innerText = 'Spruces — make cleaning fun';
+      });
+    }
+  });
+
+  // little click on robot: show bubble burst
+  canvas.addEventListener('click', ()=>{
+    // small pop flash
+    const flash = new THREE.PointLight(0xffffff, 1.6, 6);
+    scene.add(flash);
+    flash.position.copy(core.position);
+    setTimeout(()=> scene.remove(flash), 160);
+  });
+
+})();
+
+/* small polyfill / helper for MutationObserver pulse used above if not defined - safe fallback */
+(function(){
+  if(!window.MutationObserver) window.MutationObserver = function(){ this.observe = ()=>{}; }
+})();
+
+/* Accessibility: keyboard shortcut to skip forward */
+window.addEventListener('keydown', (e)=>{
+  if(e.key === 'Enter') {
+    const act = document.querySelector('.card.active');
+    if(act && act.dataset && act.dataset.step) {
+      const n = Number(act.dataset.step);
+      // find a button primary inside and click
+      const btn = act.querySelector('.btn.primary');
+      if(btn) btn.click();
+    }
+  }
+});
+</script>
+
+</body>
+</html>
